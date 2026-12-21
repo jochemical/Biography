@@ -1,0 +1,26 @@
+
+name: Deploy to PythonAnywhere
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy code and install dependencies
+        run: |
+          curl -X POST \
+            -H "Authorization: Token ${{ secrets.PYTHONANYWHERE_API_TOKEN }}" \
+            https://eu.pythonanywhere.com/api/v0/user/tpfarm/consoles/ \
+            -d "executable=bash" \
+            --data-urlencode "command=cd /home/tpfarm/Biography && git pull && /home/tpfarm/Biography/venv/bin/pip install -r requirements.txt"
+
+      - name: Reload Flask app
+        run: |
+          curl -X POST \
+            -H "Authorization: Token ${{ secrets.PYTHONANYWHERE_API_TOKEN }}" \
+            https://eu.pythonanywhere.com/api/v0/user/tpfarm/webapps/tpfarm.eu.pythonanywhere.com/reload/
