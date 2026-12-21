@@ -9,18 +9,39 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Deploy code and install dependencies
+      - name: Pull latest code
+        env:
+          PA_TOKEN: ${{ secrets.PYTHONANYWHERE_API_TOKEN }}
         run: |
-          curl -X POST \
-            -H "Authorization: Token ${{ secrets.PYTHONANYWHERE_API_TOKEN }}" \
-            https://eu.pythonanywhere.com/api/v0/user/tpfarm/consoles/ \
-            -d "executable=bash" \
-            --data-urlencode "command=cd /home/tpfarm/Biography && git pull && /home/tpfarm/Biography/venv/bin/pip install -r requirements.txt"
+          set -e
+
+          COMMAND="cd /home/tpfarm/Biography && git pull origin main && echo DEPLOY_DONE"
+          PAYLOAD=$(jq -n --arg input "$COMMAND"$'\n' '{input: $input}')
+
+          curl --fail -sS -X POST \
+            -H "Authorization: Token $PA_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data "$PAYLOAD" \
+            https://eu.pythonanywhere.com/api/v0/user/tpfarm/consoles/970495/send_input/
+
+          for i in {1..30}; do
+            OUTPUT=$(curl --fail -sS \
+              -H "Authorization: Token $PA_TOKEN" \
+              https://eu.pythonanywhere.com/api/v0/user/tpfarm/consoles/970495/get_latest_output/)
+
+            if echo "$OUTPUT" | grep -q "DEPLOY_DONE"; then
+              echo "Git pull successful"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Git pull failed or timed out"
+          exit 1
 
       - name: Reload Flask app
         run: |
-          curl -X POST \
+          curl --fail -sS -X POST \
             -H "Authorization: Token ${{ secrets.PYTHONANYWHERE_API_TOKEN }}" \
             https://eu.pythonanywhere.com/api/v0/user/tpfarm/webapps/tpfarm.eu.pythonanywhere.com/reload/
