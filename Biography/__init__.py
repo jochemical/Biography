@@ -111,6 +111,7 @@ projects = [
         "hero": "img/diet1.png",
         "categories": ["Django","Wagtail CMS"],
         "slug": "WeightConsultant",
+        "prod": "https://www.mylifeslimpurmerend.nl/",
     }
 ]
 
